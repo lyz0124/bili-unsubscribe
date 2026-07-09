@@ -147,18 +147,30 @@ async function onAction(action) {
   if (!state.current) return;
   const up = state.current;
   if (action === "unfollow") {
+    let ok = false;
     try {
-      const ok = await biliModify(up.uid, 2, state.csrf);
-      sendStatus(
-        ok ? `✓ 已取消关注 @${up.name}` : `✗ 取消关注失败 @${up.name}`,
-        !ok
-      );
+      ok = await biliModify(up.uid, 2, state.csrf);
     } catch (e) {
-      sendStatus(`✗ 取关出错：${e.message}`, true);
+      // 网络/接口异常：停留当前 UP，等待用户再次按下取消关注
+      sendStatus(`✗ 取关出错：${e.message}（可再次按下取消关注重试）`, true);
+      return;
     }
+    if (!ok) {
+      // 接口返回失败：同样停留，不进入下一位
+      sendStatus(
+        `✗ 取消关注失败 @${up.name}（可再次按下取消关注重试）`,
+        true
+      );
+      return;
+    }
+    sendStatus(`✓ 已取消关注 @${up.name}`, false);
+    state.history.push({ up, action });
+    await showNext();
+  } else {
+    // 继续关注：无接口调用，直接前进
+    state.history.push({ up, action });
+    await showNext();
   }
-  state.history.push({ up, action });
-  await showNext();
 }
 
 async function onUndo() {
