@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "name": "B站关注列表半自动遍历",
+  "version": "0.1.0",
+  "description": "停留在 B站关注列表页时，逐个打开已关注 UP 主页供浏览，手动选择继续关注/取消关注后自动推进，本页结束自动翻页。",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "storage",
+    "cookies",
+    "*://space.bilibili.com/*",
+    "*://api.bilibili.com/*"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://space.bilibili.com/*"],
+      "js": ["content_list.js", "content_user.js"],
+      "css": ["style.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bili-unfollow-traverse@local"
+    }
+  }
+}

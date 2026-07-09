@@ -1,0 +1,80 @@
+/* ===== 关注列表页：「开始遍历」浮动按钮 ===== */
+.bili-traverse-start-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 99999;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 24px;
+  background: #fb7299;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(251, 114, 153, 0.5);
+}
+.bili-traverse-start-btn:hover { background: #fc8bab; }
+.bili-traverse-start-btn.bili-traverse-scanning {
+  background: #9499a0;
+  box-shadow: 0 4px 14px rgba(148, 153, 160, 0.5);
+  cursor: default;
+}
+
+/* ===== UP 主页：悬浮控制条 ===== */
+.bili-traverse-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99999;
+  width: 280px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #18191c;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.bili-traverse-bar__title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bili-traverse-bar__progress {
+  color: #9499a0;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.bili-traverse-bar__btns { display: flex; gap: 8px; }
+.bili-traverse-bar__btns button {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bili-traverse-bar__keep { background: #f1f2f3; color: #18191c; }
+.bili-traverse-bar__keep:hover { background: #e3e5e7; }
+.bili-traverse-bar__unfollow { background: #fb7299; color: #fff; }
+.bili-traverse-bar__unfollow:hover { background: #fc8bab; }
+.bili-traverse-bar__stop {
+  flex: 0 0 auto;
+  background: transparent;
+  color: #9499a0;
+  border: 1px solid #e3e5e7 !important;
+  padding: 9px 12px !important;
+}
+.bili-traverse-bar__stop:hover { color: #18191c; }
+.bili-traverse-bar__status {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 12px;
+  color: #00aeec;
+}
+.bili-traverse-bar__status.bili-traverse-err { color: #f25d8e; }
