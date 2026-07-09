@@ -120,13 +120,20 @@ browser.tabs.onUpdated.addListener((tabId, info) => {
 });
 
 // ---------- B站关注接口（act: 1=关注, 2=取消关注） ----------
+// 参数对照 sample_user_space 中站点实际发出的请求（多字段，缺字段可能直接失败）
 async function biliModify(uid, act, csrf) {
-  const url = "https://api.bilibili.com/x/relation/modify";
   const body = new URLSearchParams({
     fid: String(uid),
     act: String(act),
+    re_src: "11",
+    gaia_source: "web_main",
+    spmid: "333.1387.0.0",
+    extend_content: JSON.stringify({ entity: "user", entity_id: String(uid) }),
     csrf,
   });
+  const url =
+    "https://api.bilibili.com/x/relation/modify?statistics=" +
+    encodeURIComponent(JSON.stringify({ appId: 100, platform: 5 }));
   const res = await fetch(url, {
     method: "POST",
     credentials: "include",
@@ -147,25 +154,40 @@ async function onAction(action) {
   if (!state.current) return;
   const up = state.current;
   if (action === "unfollow") {
-    let ok = false;
+    // 1) 优先点击页面上的「取消关注」按钮（站点自带鉴权请求，最可靠）
+    let domOk = false;
     try {
-      ok = await biliModify(up.uid, 2, state.csrf);
+      const r = await sendToViewer({ type: "clickUnfollow" });
+      domOk = !!(r && r.ok);
     } catch (e) {
-      // 网络/接口异常：停留当前 UP，等待用户再次按下取消关注
+      domOk = false;
+    }
+    if (domOk) {
+      sendStatus(`✓ 已取消关注 @${up.name}`, false);
+      state.history.push({ up, action });
+      await showNext();
+      return;
+    }
+    // 2) 兜底：直接调接口（参数已对齐站点实际请求）
+    let apiOk = false;
+    try {
+      apiOk = await biliModify(up.uid, 2, state.csrf);
+    } catch (e) {
       sendStatus(`✗ 取关出错：${e.message}（可再次按下取消关注重试）`, true);
       return;
     }
-    if (!ok) {
-      // 接口返回失败：同样停留，不进入下一位
-      sendStatus(
-        `✗ 取消关注失败 @${up.name}（可再次按下取消关注重试）`,
-        true
-      );
+    if (apiOk) {
+      sendStatus(`✓ 已取消关注(接口) @${up.name}`, false);
+      state.history.push({ up, action });
+      await showNext();
       return;
     }
-    sendStatus(`✓ 已取消关注 @${up.name}`, false);
-    state.history.push({ up, action });
-    await showNext();
+    // 都失败：停留当前 UP，等待用户再次按下取消关注
+    sendStatus(
+      `✗ 取消关注失败 @${up.name}（可再次按下取消关注重试）`,
+      true
+    );
+    return;
   } else {
     // 继续关注：无接口调用，直接前进
     state.history.push({ up, action });

@@ -80,6 +80,69 @@
     if (bar) bar.style.display = "none";
   }
 
+  // 点击页面上的「取消关注」按钮（站点自带鉴权，最可靠）
+  function findFollowBtn() {
+    return (
+      document.querySelector(".space-head-follow .space-follow-btn") ||
+      document.querySelector(".space-follow-btn.gray") ||
+      document.querySelector(".space-follow-btn")
+    );
+  }
+
+  function isUnfollowed(btn) {
+    if (!btn) return false;
+    return !btn.classList.contains("gray") && !/已关注/.test(btn.textContent);
+  }
+
+  // 若弹出确认框，尝试点击其中的「确定/确认/取消关注」
+  function findConfirmBtn() {
+    const container = document.querySelector(
+      ".v-popconfirm, .bili-popover-content, [class*='popconfirm'], [class*='Popconfirm']"
+    );
+    if (!container) return null;
+    const btns = Array.from(container.querySelectorAll("button"));
+    return (
+      btns.find((b) => {
+        const t = b.textContent.trim();
+        return t === "确定" || t === "确认" || t === "取消关注";
+      }) || null
+    );
+  }
+
+  function clickUnfollow() {
+    return new Promise((resolve) => {
+      const btn = findFollowBtn();
+      if (!btn) {
+        resolve({ ok: false, reason: "no-button" });
+        return;
+      }
+      if (isUnfollowed(btn)) {
+        // 已经不是关注状态
+        resolve({ ok: true, reason: "already" });
+        return;
+      }
+      btn.click();
+      const start = Date.now();
+      const timer = setInterval(() => {
+        const b = findFollowBtn();
+        if (isUnfollowed(b)) {
+          clearInterval(timer);
+          resolve({ ok: true });
+          return;
+        }
+        const okBtn = findConfirmBtn();
+        if (okBtn) {
+          okBtn.click();
+          return; // 继续轮询等待状态变化
+        }
+        if (Date.now() - start > 4000) {
+          clearInterval(timer);
+          resolve({ ok: false, reason: "timeout" });
+        }
+      }, 200);
+    });
+  }
+
   // 键盘快捷键：仅在遍历中、且焦点不在输入框时生效
   document.addEventListener("keydown", (ev) => {
     if (!scanning) return;
@@ -112,6 +175,9 @@
       setStatus(msg.text, msg.isError);
     } else if (msg.type === "hide") {
       hide();
+    } else if (msg.type === "clickUnfollow") {
+      clickUnfollow().then((r) => sendResponse(r));
+      return true; // 异步响应
     }
   });
 })();
