@@ -1,5 +1,6 @@
 // content_user.js — 注入 UP 主页 (space.bilibili.com/<uid>，非 /relation/ 路径)
-// 负责：在被 background 标记为「当前查看用户」时，显示悬浮控制条（进度+昵称+继续关注/取消关注/停止）。
+// 负责：在被 background 标记为「当前查看用户」时，显示悬浮控制条；
+//       支持快捷键 1=继续关注 / 2=取消关注 / 3=撤销返回上一个，以及对应按钮。
 (function () {
   "use strict";
 
@@ -10,6 +11,7 @@
   }
 
   let bar = null;
+  let scanning = false;
 
   function ensureBar() {
     if (bar) return bar;
@@ -20,8 +22,11 @@
       <div class="bili-traverse-bar__title"></div>
       <div class="bili-traverse-bar__progress"></div>
       <div class="bili-traverse-bar__btns">
-        <button class="bili-traverse-bar__keep">继续关注</button>
-        <button class="bili-traverse-bar__unfollow">取消关注</button>
+        <button class="bili-traverse-bar__keep">继续关注 (1)</button>
+        <button class="bili-traverse-bar__unfollow">取消关注 (2)</button>
+      </div>
+      <div class="bili-traverse-bar__btns bili-traverse-bar__btns2">
+        <button class="bili-traverse-bar__undo">↩ 撤销/返回 (3)</button>
         <button class="bili-traverse-bar__stop">停止</button>
       </div>
       <div class="bili-traverse-bar__status"></div>
@@ -35,12 +40,16 @@
       .querySelector(".bili-traverse-bar__unfollow")
       .addEventListener("click", () => send("unfollow"));
     bar
+      .querySelector(".bili-traverse-bar__undo")
+      .addEventListener("click", () => send("undo"));
+    bar
       .querySelector(".bili-traverse-bar__stop")
       .addEventListener("click", () => send("stop"));
     return bar;
   }
 
   function send(type) {
+    if (!scanning) return;
     // 防止重复点击
     const btns = bar ? bar.querySelectorAll("button") : [];
     btns.forEach((b) => (b.disabled = true));
@@ -56,6 +65,7 @@
     b.querySelector(".bili-traverse-bar__status").className =
       "bili-traverse-bar__status";
     b.style.display = "block";
+    scanning = true;
   }
 
   function setStatus(text, isError) {
@@ -66,10 +76,35 @@
   }
 
   function hide() {
+    scanning = false;
     if (bar) bar.style.display = "none";
   }
 
-  browser.runtime.onMessage.addListener((msg, sender) => {
+  // 键盘快捷键：仅在遍历中、且焦点不在输入框时生效
+  document.addEventListener("keydown", (ev) => {
+    if (!scanning) return;
+    const t = ev.target;
+    if (
+      t &&
+      (t.tagName === "INPUT" ||
+        t.tagName === "TEXTAREA" ||
+        t.isContentEditable)
+    ) {
+      return;
+    }
+    if (ev.key === "1") {
+      ev.preventDefault();
+      send("continue");
+    } else if (ev.key === "2") {
+      ev.preventDefault();
+      send("unfollow");
+    } else if (ev.key === "3") {
+      ev.preventDefault();
+      send("undo");
+    }
+  });
+
+  browser.runtime.onMessage.addListener((msg) => {
     if (isFollowPage()) return; // 列表页不显示控制条
     if (msg.type === "show") {
       show(msg.name, msg.progress);

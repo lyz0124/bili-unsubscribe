@@ -50,6 +50,13 @@
   margin-bottom: 10px;
 }
 .bili-traverse-bar__btns { display: flex; gap: 8px; }
+.bili-traverse-bar__btns2 { margin-top: 8px; }
+.bili-traverse-bar__undo {
+  flex: 1;
+  background: #e3f3ff;
+  color: #00aeec;
+}
+.bili-traverse-bar__undo:hover { background: #cfeaff; }
 .bili-traverse-bar__btns button {
   flex: 1;
   padding: 9px 0;
