@@ -6,7 +6,7 @@
 
 - 技术栈极简：纯原生 JS + Manifest V2，无框架、无构建步骤。
 - 全程只在**一个查看标签页**里看 UP 主页，下一位会**提前在后台预缓存**，少等待、少切标签。
-- 取消关注优先**点击 UP 主页上的「取消关注」按钮**（`.space-head-follow .space-follow-btn`，走站点自带鉴权请求，最可靠）；若该按钮不可用，再回退到对齐站点实际参数的 B站接口 `x/relation/modify`。
+- 取消关注优先**点击关注列表里该 UP 卡片的「已关注」按钮**（`.relation-card-info-option .follow-btn__trigger`，原地重渲染、响应可靠，且不必动主页）；不可用时回退到主页按钮，再回退到对齐站点参数的 B站接口 `x/relation/modify`。
 
 ## 加载方式（临时调试）
 

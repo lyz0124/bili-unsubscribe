@@ -92,6 +92,80 @@
     });
   }
 
+  // ---------- 取消关注（点击列表卡片里的「已关注」按钮） ----------
+  function findCardByUid(uid) {
+    const cards = Array.from(document.querySelectorAll(".items .item"));
+    return (
+      cards.find((card) => {
+        const a = card.querySelector("a.relation-card-avatar");
+        if (!a) return false;
+        const m = (a.getAttribute("href") || "").match(
+          /space\.bilibili\.com\/(\d+)/
+        );
+        const id = (m && m[1]) || a.getAttribute("data-user-profile-id");
+        return id === String(uid);
+      }) || null
+    );
+  }
+
+  function cardFollowBtn(card) {
+    return (
+      card.querySelector(
+        ".relation-card-info-option .follow-btn__trigger"
+      ) || card.querySelector(".follow-btn__trigger")
+    );
+  }
+
+  // 若弹出菜单，点击其中的「取消关注」
+  function findMenuUnfollow() {
+    const items = Array.from(
+      document.querySelectorAll(
+        ".menu-popover__panel-item, .bili-popover-content [class*='item'], [class*='popover'] [class*='item']"
+      )
+    );
+    return items.find((el) => /取消关注/.test(el.textContent)) || null;
+  }
+
+  function unfollowCard(uid) {
+    return new Promise((resolve) => {
+      const card = findCardByUid(uid);
+      if (!card) {
+        resolve({ ok: false, reason: "no-card" });
+        return;
+      }
+      const btn = cardFollowBtn(card);
+      if (!btn) {
+        resolve({ ok: false, reason: "no-btn" });
+        return;
+      }
+      if (!btn.classList.contains("gray")) {
+        // 已经不是关注状态
+        resolve({ ok: true, reason: "already" });
+        return;
+      }
+      btn.click();
+      const start = Date.now();
+      const timer = setInterval(() => {
+        const c = findCardByUid(uid);
+        const b = c && cardFollowBtn(c);
+        if (b && !b.classList.contains("gray")) {
+          clearInterval(timer);
+          resolve({ ok: true });
+          return;
+        }
+        const item = findMenuUnfollow();
+        if (item) {
+          item.click();
+          return; // 继续轮询
+        }
+        if (Date.now() - start > 4000) {
+          clearInterval(timer);
+          resolve({ ok: false, reason: "timeout" });
+        }
+      }, 200);
+    });
+  }
+
   // ---------- 「开始遍历」按钮 ----------
   let startBtn = null;
   function buildStartButton() {
@@ -138,6 +212,10 @@
     }
     if (msg.type === "gotoNext") {
       gotoNext().then((res) => sendResponse(res));
+      return true; // 异步响应
+    }
+    if (msg.type === "unfollowCard") {
+      unfollowCard(msg.uid).then((res) => sendResponse(res));
       return true; // 异步响应
     }
     if (msg.type === "setScanning") {

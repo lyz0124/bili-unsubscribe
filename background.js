@@ -154,7 +154,21 @@ async function onAction(action) {
   if (!state.current) return;
   const up = state.current;
   if (action === "unfollow") {
-    // 1) 优先点击页面上的「取消关注」按钮（站点自带鉴权请求，最可靠）
+    // 1) 优先点击关注列表里的「已关注」按钮（原地重渲染，响应可靠，且不用动主页）
+    let listOk = false;
+    try {
+      const r = await sendToList({ type: "unfollowCard", uid: up.uid });
+      listOk = !!(r && r.ok);
+    } catch (e) {
+      listOk = false;
+    }
+    if (listOk) {
+      sendStatus(`✓ 已取消关注 @${up.name}`, false);
+      state.history.push({ up, action });
+      await showNext();
+      return;
+    }
+    // 2) 兜底：点击 UP 主页上的「取消关注」按钮
     let domOk = false;
     try {
       const r = await sendToViewer({ type: "clickUnfollow" });
@@ -168,7 +182,7 @@ async function onAction(action) {
       await showNext();
       return;
     }
-    // 2) 兜底：直接调接口（参数已对齐站点实际请求）
+    // 3) 兜底：直接调接口（参数已对齐站点实际请求）
     let apiOk = false;
     try {
       apiOk = await biliModify(up.uid, 2, state.csrf);
